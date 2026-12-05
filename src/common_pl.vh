@@ -4,6 +4,7 @@
 //`define USE_RESET_RAMS
 
 `define USE_TWEAKED_MUSIC
+`define USE_LOGO
 
 //`define USE_OLD_TRACE_STATE
 

@@ -63,7 +63,8 @@ module raster_scan #(
 		parameter SYNC_H   =   2 >> USE_LBUF, // 3
 
 		// Don't change
-		parameter X0 = -(FP_W + SYNC_W + BP_W) - ACTIVE_W/2,
+		//parameter X0 = -(FP_W + SYNC_W + BP_W) - ACTIVE_W/2,
+		parameter X0 = -512 >> HALVE_XRES,
 		parameter Y0 = -ACTIVE_H/2 - BP_H
 	) (
 		input wire clk, reset, en,

@@ -9,8 +9,12 @@
 `ifdef FPGA
 `define INITIAL_FRAME_T 0
 //`define INITIAL_FRAME_T (512*4)
+//`define INITIAL_FRAME_T (512*5)
+//`define INITIAL_FRAME_T (512*3)
 `else
 `define INITIAL_FRAME_T 0
+//`define INITIAL_FRAME_T (512*5)
+//`define INITIAL_FRAME_T (512*6)
 `endif
 
 module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_definitions ) (
@@ -20,6 +24,7 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 		input wire [2:0] speedup,
 		input wire interlace_enable,
 		input wire [1:0] speedup_frames,
+		input wire logo_enabled,
 
 		output wire [VALUE_BITS-1:0] value_out,
 		output logic [5:0] rgb_out,
@@ -114,6 +119,10 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 	logic inverse_video;
 	logic ttf_t_shift_speedup;
 
+	logic logo_on;
+	logic [1:0] logo_mode;
+	logic logo_move_en;
+
 	always_comb begin
 		ttf_part = 0;
 		ctrl_flags = 0;
@@ -165,6 +174,10 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 			alt_part = 1;
 			reset_nav |= (frame_t[7:0] == 0);
 		end
+
+		logo_on = 0;
+		logo_mode = 0;
+		logo_move_en = 0;
 
 		case (part_eff)
 			0: begin
@@ -252,7 +265,19 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 			ttf_part = ttf_part0^4;
 			if (pattern != 0 || measure == 3) lock_dx2_en = 1;
 			if (pattern != 1) lock_dx2_partial = 1;
+
+			//logo_on = (pattern != 0 || (measure == 3 && frame_t[6] == 1));
 		end
+		logo_on = lock_dx2_en;
+		logo_mode = pattern[1];
+		//logo_move_en = (pattern == 0 && frame_t[8:6] == '0) || (pattern == 3 && frame_t[8:6] == '1);
+		logo_move_en = (pattern == 0 && frame_t[6] == 0) || (pattern == 3 && frame_t[8:6] == '1);
+
+		if (frame_t[7:6] == '0 && !(pattern[1]==0 && frame_t[8]==0) && (pattern != 3)) begin
+			logo_move_en = 1;
+			logo_mode = 2;
+		end
+
 		if (part == 4) begin
 			ttf_part = ttf_part0 ^ (ttf_part0[2] ? 2 : 0);
 			inverse_video = (pattern == 0) && measure[0];
@@ -561,19 +586,59 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 		.done(view_calc_done)
 	);
 
+
+`ifdef USE_LOGO
+	wire [10:0] poly_y0;
+	poly_evaluator poly(
+		.clk(clk), .reset(new_line), .en(x0[0] && (x0 >>> 6 == -8)), // enable condition assumes USE_1_CYCLE_PER_PIXEL
+		.mode(logo_mode),
+		.t(x0[4:1]), .t_top (x0[5]), .x(frame_t),
+		.result(poly_y0)
+	);
+	wire [VIS_Y_BITS+1-1:0] poly_y = logo_move_en ? poly_y0 >> 1 : '0;
+
+
+	wire [VIS_Y_BITS+1-1:0] y_unsigned = $unsigned(y) ^ (1 << (VIS_Y_BITS-1));
+	wire [VIS_Y_BITS+1-1:0] logo_y = y_unsigned + poly_y;
+	wire logo_en_line = (logo_y[VIS_Y_BITS] == 0);
+
+	wire logo_en = logo_on && logo_en_line && logo_enabled;
+	wire [1:0] logo_color_index;
+	logo_renderer logo(
+		.clk(clk), .reset(reset),
+		.new_line(new_line),
+		.x_initial(logo_y >>> 1),
+		.y(logo_y),
+		.consume_pixel(x_fast ? 2 : 1),
+		.color_index(logo_color_index)
+	);
+`endif
+
+
 	//assign lock_dx2_value = dx2_e0[7 -: 2];
 	//assign lock_dx2_value = dx2_e0[6 -: 2] | dx2_e2[5 -: 2];
 	//assign lock_dx2_value = (dx2_e0[6 -: 2] | dx2_e2[5 -: 2]) & (dx2_e1[7 -: 2] | dx2_e0[5 -: 2]);
 	assign lock_dx2_value = (dx2_e0[6 -: 2] | dx2_e2[5 -: 2]) & (dx2_e1[7 -: 2]);
 
 	logic [VALUE_BITS-1:0] used_value;
+	logic force_pal3;
 	always_comb begin
+		force_pal3 = 0;
+
 		used_value = curr_value;
 `ifndef USE_DOUBLE_BUFFER
 		if (ctrl_flags[`CTRL_FLAG_LOCK_DX2_UPDATE]) begin
 			used_value = lock_dx2_value
 		end
 `endif
+
+`ifdef USE_LOGO
+		if (logo_en && logo_color_index != 0) begin
+			used_value = 4 - logo_color_index;
+			force_pal3 = 1;
+		end
+`endif
+
 		//if (inverse_video) used_value = ~used_value;
 		//if (inverse_video) used_value[1] ^= used_value[0];
 		if (inverse_video) used_value[0] ^= used_value[1];
@@ -586,7 +651,7 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 	//assign rgb_out = {value&2'b10, value&2'b11, value};
 	always_comb begin
 		rgb_out = 'X;
-		case (palette)
+		case (force_pal3 ? 3 : palette)
 			0: case (used_value)
 				// blue
 				0: rgb_out = 6'b000000;
@@ -612,6 +677,29 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 				3: rgb_out = 6'b111110;
 				default: rgb_out = 'X;
 			endcase
+`ifdef USE_LOGO
+			3: case (used_value)
+				// logo
+/*
+				0: rgb_out = 6'b000001;
+				1: rgb_out = 6'b100101;
+				2: rgb_out = 6'b110100 | y[0];
+				3: rgb_out = 6'b111101;
+*/
+/*
+				0: rgb_out = 6'b000001;
+				1: rgb_out = y[0] ? 6'b100101 : 6'b010001;
+				2: rgb_out = 6'b110101;
+				3: rgb_out = 6'b111101;
+*/
+				0: rgb_out = 6'b000001;
+				1: rgb_out = y[0] ? 6'b010110 : 6'b010001;
+				//2: rgb_out = 6'b110101;
+				2: rgb_out = y[0] ? 6'b111001 : 6'b110101;
+				3: rgb_out = y[0] ? 6'b111111 : 6'b111110;
+				default: rgb_out = 'X;
+			endcase
+`endif
 			default: rgb_out = 'X;
 		endcase
 /*

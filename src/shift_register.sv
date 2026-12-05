@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Toivo Henningsson
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 `default_nettype none
 
 module shift_register #(

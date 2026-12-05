@@ -58,9 +58,11 @@ module music_player_wrapper #(
 	);
 
 `ifdef USE_1_CYCLE_PER_PIXEL
-	localparam SAMPLE0_X = -960 >>> 1;
+//	localparam SAMPLE0_X = -960 >>> 1;
+	localparam SAMPLE0_X = -1024 >>> 1;
 `else
-	localparam SAMPLE0_X = -960;
+//	localparam SAMPLE0_X = -960;
+	localparam SAMPLE0_X = -1024;
 	localparam SAMPLE1_X = SAMPLE0_X + 800;
 `endif
 
