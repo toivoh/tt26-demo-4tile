@@ -21,18 +21,23 @@ color_index = 0: transparent
 module logo_color_picker(
 		input wire [7:0] bits,
 		input wire triangle,
+		input wire en_3d,
 
 		output logic [1:0] color_index
 	);
 	always_comb begin
 		color_index = '0;
 		if (triangle == 0) begin
-			if (bits[6]) color_index = 1;
-			if (bits[5]) color_index = 2;
+			if (en_3d) begin
+				if (bits[6]) color_index = 1;
+				if (bits[5]) color_index = 2;
+			end
 			if (bits[0]) color_index = 3;
 		end else begin
-			if (bits[7]) color_index = 2;
-			if (bits[2]) color_index = 1;
+			if (en_3d) begin
+				if (bits[7]) color_index = 2;
+				if (bits[2]) color_index = 1;
+			end
 			if (bits[1]) color_index = 3;
 		end
 	end
@@ -44,6 +49,11 @@ module logo_renderer #(
 	) (
 		input wire clk, reset,
 
+`ifdef USE_TWO_LOGOS
+		input wire logo_sel,
+`endif
+		input wire en_3d,
+
 		input wire new_line,
 		input wire [X_BITS-1:0] x_initial,
 
@@ -52,6 +62,10 @@ module logo_renderer #(
 		input wire [1:0] consume_pixel,
 		output wire [COLOR_BITS-1:0] color_index
 	);
+
+`ifndef USE_TWO_LOGOS
+	wire logo_sel = 0;
+`endif
 
 	reg [X_BITS-1:0] x;
 	reg [5:0] curr_line_bits, prev_line_bits;
@@ -65,11 +79,50 @@ module logo_renderer #(
 	wire [LOGO_X_BITS-1:0] x_table = x[LOGO_X_BITS+FRAC_BITS-1 -: LOGO_X_BITS];
 	wire [LOGO_Y_BITS-1:0] y_table = y[LOGO_Y_BITS+FRAC_BITS-1 -: LOGO_Y_BITS] - read_prev_line;
 
-	wire [1:0] read_bits;
+`ifdef USE_LOGO_PIPE
+	reg read_prev_line_delay1, read_prev_line_delay2;
+	reg [LOGO_Y_BITS-1:0] y_table_delayed;
+	always_ff @(posedge clk) begin
+		read_prev_line_delay2 <= read_prev_line_delay1;
+		read_prev_line_delay1 <= read_prev_line;
+		y_table_delayed <= y_table;
+	end
+`else
+	wire read_prev_line_delay1 = read_prev_line;
+	wire read_prev_line_delay2 = read_prev_line;
+	wire [LOGO_Y_BITS-1:0] y_table_delayed = y_table;
+`endif
+
+
+	wire [1:0] read_bits_logo;
+	wire [1:0] read_bits_presents;
 	logo_table logo_table_inst(
-		.addr({x_table, y_table}),
-		.data(read_bits)
+		.addr({x_table, y_table_delayed}),
+		.data(read_bits_logo)
 	);
+`ifdef USE_TWO_LOGOS
+	presents_table presents_table_inst(
+		.addr({x_table, y_table_delayed}),
+		.data(read_bits_presents)
+	);
+//	wire [1:0] read_bits_d1 = logo_sel ? read_bits_presents : read_bits_logo;
+`else
+//	wire [1:0] read_bits_d1 = read_bits_logo;
+	assign read_bits_presents = read_bits_logo;
+`endif
+
+`ifdef USE_LOGO_PIPE
+	reg [1:0] read_bits_l_d2;
+	reg [1:0] read_bits_p_d2;
+	always_ff @(posedge clk) begin
+		read_bits_l_d2 <= read_bits_logo;
+		read_bits_p_d2 <= read_bits_presents;
+	end
+	wire [1:0] read_bits_d2 = logo_sel ? read_bits_p_d2 : read_bits_l_d2;
+`else
+	wire [1:0] read_bits_d2 = logo_sel ? read_bits_presents : read_bits_logo;
+`endif
+
 
 	always_ff @(posedge clk) begin
 		if (reset || new_line) begin
@@ -85,8 +138,8 @@ module logo_renderer #(
 				prev_line_bits[5:2] <= prev_line_bits[3:0];
 			end
 
-			if (read_prev_line) prev_line_bits[1:0] <= read_bits;
-			else curr_line_bits[1:0] <= read_bits;
+			if (read_prev_line_delay2) prev_line_bits[1:0] <= read_bits_d2;
+			else curr_line_bits[1:0] <= read_bits_d2;
 		end
 	end
 
@@ -94,7 +147,7 @@ module logo_renderer #(
 
 	logo_color_picker picker(
 		.bits({prev_line_bits[5:2], curr_line_bits[5:2]}),
-		.triangle(triangle),
+		.triangle(triangle), .en_3d(en_3d),
 		.color_index(color_index)
 	);
 endmodule

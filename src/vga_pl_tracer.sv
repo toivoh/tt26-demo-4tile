@@ -123,6 +123,7 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 	logic logo_on;
 	logic [1:0] logo_mode;
 	logic logo_move_en;
+	logic logo_sel;
 
 	always_comb begin
 		ttf_part = 0;
@@ -179,6 +180,7 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 		logo_on = 0;
 		logo_mode = 0;
 		logo_move_en = 0;
+		logo_sel = 0;
 
 		case (part_eff)
 			0: begin
@@ -279,6 +281,16 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 				logo_move_en = 1;
 				logo_mode = 2;
 			end
+
+`ifdef USE_TWO_LOGOS
+			if (part == 1) begin
+				logo_on = 1;
+				if (!lock_dx2_en) begin
+					logo_sel = 1;
+					logo_move_en = 0;
+				end
+			end
+`endif
 		end else begin
 			// final part
 			logo_on = 1;
@@ -611,9 +623,15 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 	wire logo_en_line = (logo_y[VIS_Y_BITS] == 0);
 
 	wire logo_en = logo_on && logo_en_line && logo_enabled;
+	wire logo_en_3d = (logo_sel == 0);
+
 	wire [1:0] logo_color_index;
 	logo_renderer logo(
 		.clk(clk), .reset(reset),
+`ifdef USE_TWO_LOGOS
+		.logo_sel(logo_sel),
+`endif
+		.en_3d(logo_en_3d),
 		.new_line(new_line),
 		.x_initial(logo_y >> 1),
 		.y(logo_y),
@@ -642,7 +660,7 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 
 `ifdef USE_LOGO
 		if (logo_en && logo_color_index != 0) begin
-			used_value = 4 - logo_color_index;
+			used_value = logo_en_3d ? 4 - logo_color_index : 0;
 			force_pal3 = 1;
 		end
 `endif
@@ -700,7 +718,7 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 				2: rgb_out = 6'b110101;
 				3: rgb_out = 6'b111101;
 */
-				0: rgb_out = 6'b000001;
+				0: rgb_out = 6'b000000;
 				1: rgb_out = y[0] ? 6'b010110 : 6'b010001;
 				//2: rgb_out = 6'b110101;
 				2: rgb_out = y[0] ? 6'b111001 : 6'b110101;

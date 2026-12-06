@@ -5,6 +5,8 @@
 
 `define USE_TWEAKED_MUSIC
 `define USE_LOGO
+//`define USE_TWO_LOGOS
+`define USE_LOGO_PIPE
 
 //`define USE_OLD_TRACE_STATE
 
@@ -29,7 +31,7 @@
 
 `define USE_1_CYCLE_PER_PIXEL
 `define USE_DOUBLE_BUFFER
-`define DOUBLE_BUFFER_DEPTH 27
+`define DOUBLE_BUFFER_DEPTH 24
 //`define DOUBLE_BUFFER_DEPTH 28
 `define LOG2_MAX_LINEREPS 1
 
