@@ -11,6 +11,7 @@
 //`define INITIAL_FRAME_T (512*4)
 //`define INITIAL_FRAME_T (512*5)
 //`define INITIAL_FRAME_T (512*3)
+//`define INITIAL_FRAME_T (512*(4*6-1))
 `else
 `define INITIAL_FRAME_T 0
 //`define INITIAL_FRAME_T (512*5)
@@ -268,14 +269,21 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 
 			//logo_on = (pattern != 0 || (measure == 3 && frame_t[6] == 1));
 		end
-		logo_on = lock_dx2_en;
-		logo_mode = pattern[1];
-		//logo_move_en = (pattern == 0 && frame_t[8:6] == '0) || (pattern == 3 && frame_t[8:6] == '1);
-		logo_move_en = (pattern == 0 && frame_t[6] == 0) || (pattern == 3 && frame_t[8:6] == '1);
+		if (part[2:1] != 3) begin
+			logo_on = lock_dx2_en;
+			logo_mode = pattern[1];
+			//logo_move_en = (pattern == 0 && frame_t[8:6] == '0) || (pattern == 3 && frame_t[8:6] == '1);
+			logo_move_en = (pattern == 0 && frame_t[6] == 0) || (pattern == 3 && frame_t[8:6] == '1);
 
-		if (frame_t[7:6] == '0 && !(pattern[1]==0 && frame_t[8]==0) && (pattern != 3)) begin
-			logo_move_en = 1;
-			logo_mode = 2;
+			if (frame_t[7:6] == '0 && !(pattern[1]==0 && frame_t[8]==0) && (pattern != 3)) begin
+				logo_move_en = 1;
+				logo_mode = 2;
+			end
+		end else begin
+			// final part
+			logo_on = 1;
+			logo_move_en = (frame_t[8:6] == '1);
+			logo_mode = 3;
 		end
 
 		if (part == 4) begin
@@ -607,7 +615,7 @@ module vga_pl_tracer #( `propagated_parameter_definitions, `derived_parameter_de
 	logo_renderer logo(
 		.clk(clk), .reset(reset),
 		.new_line(new_line),
-		.x_initial(logo_y >>> 1),
+		.x_initial(logo_y >> 1),
 		.y(logo_y),
 		.consume_pixel(x_fast ? 2 : 1),
 		.color_index(logo_color_index)

@@ -74,6 +74,7 @@ module poly_evaluator #(
 
 		output wire [FRAC_BITS+1-1:0] result
 	);
+	wire mode_0or3 = (mode[0] == mode[1]);
 
 	wire [TERM_BITS-1:0] xx = mode[0] ? x : ~x;
 
@@ -82,13 +83,21 @@ module poly_evaluator #(
 
 //	wire [FRAC_BITS-1:0] sreg_initial = {xx, {(FRAC_BITS-TERM_BITS){1'b0}}};
 //	wire [FRAC_BITS-1:0] sreg_initial = mode[0] ? '1 : {factor2_abs, {(FRAC_BITS-TERM_BITS){1'b0}}};
-	wire [FRAC_BITS-1:0] sreg_initial = mode[0] ? '1 : (mode[1] ? {x >> 1, {(FRAC_BITS-TERM_BITS){1'b0}}} : {factor2_abs, {(FRAC_BITS-TERM_BITS){1'b0}}});
+//	wire [FRAC_BITS-1:0] sreg_initial = mode[0] ? '1 : (mode[1] ? {x >> 1, {(FRAC_BITS-TERM_BITS){1'b0}}} : {factor2_abs, {(FRAC_BITS-TERM_BITS){1'b0}}});
+	logic [FRAC_BITS-1:0] sreg_initial;
+	always_comb begin
+		sreg_initial = '0;
+		if (mode_0or3) sreg_initial = {factor2_abs, {(FRAC_BITS-TERM_BITS){1'b0}}};
+//		else if (mode[1]) sreg_initial = {x >> 1, {(FRAC_BITS-TERM_BITS){1'b0}}}; // mode == 2
+		else if (mode[1]) sreg_initial = {1'b0, x, {(FRAC_BITS-1-TERM_BITS){1'b0}}}; // mode == 2, better precision
+		else sreg_initial = '1; // mode == 1
+	end
 
 	wire reset_acc = reset || (t == '1 && en);
 	wire en_eff = en && (t <= TERM_BITS + FRAC_BITS);
 	wire term_mask_en = t >= FRAC_BITS;
 
-	wire invert_sreg = t_top && (factor2[TERM_BITS] || (mode != 0));
+	wire invert_sreg = t_top && (factor2[TERM_BITS] || !mode_0or3);
 
 	wire [FRAC_BITS-1:0] result0;
 	mult_accumulator #(.ACC_BITS(TERM_BITS), .FRAC_BITS(FRAC_BITS)) mult(
@@ -105,5 +114,5 @@ module poly_evaluator #(
 
 		.result(result0)
 	);
-	assign result = {(mode != 0) || factor2[TERM_BITS], result0};
+	assign result = {!mode_0or3 || factor2[TERM_BITS], result0};
 endmodule : poly_evaluator
