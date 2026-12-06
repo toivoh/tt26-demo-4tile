@@ -37,6 +37,9 @@
   "//SYNTH_AUTONAME": "True",
   "SYNTH_STRATEGY": "DELAY 4",
 
+  "SYNTH_ABC_BUFFERING": 1,
+  "MAX_FANOUT_CONSTRAINT": 9,
+
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
