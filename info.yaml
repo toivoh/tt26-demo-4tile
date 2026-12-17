@@ -5,7 +5,7 @@ project:
   discord:      "possible_realities"      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
   description:  "Four tile demo for to the TTSKY26a demo competition, GF180 version"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     18112500       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     25200000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 167x108 uM.
   tiles: "3x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
@@ -54,8 +54,8 @@ pinout:
   ui[0]: "speedup[0]"
   ui[1]: "speedup[1]"
   ui[2]: "speedup[2]"
-  ui[3]: "speedup_frames[0]"
-  ui[4]: "speedup_frames[1]"
+  ui[3]: "speedup_fps[0]"
+  ui[4]: "speedup_fps[1]"
   ui[5]: "logo_disable"
   ui[6]: "advance_x"
   ui[7]: "advance_y"

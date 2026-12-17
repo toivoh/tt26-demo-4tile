@@ -15,6 +15,9 @@ Code, graphics, and music by Curly (Toivo Henningsson) of Medieval.
 
 The demo can be seen at https://youtu.be/m0GFAU291TQ (captured from a Verilator simulation).
 
+The demo pushes against the limits of how much computation can be done in a single clock cycle.
+**Please check the options section at the end for the version of the chip that you have to see the available options for clock frequency, and how to set `ui_in` accordingly.***
+
 ## How it works
 
 The 3d scenes use a custom per scan line rendering algorithm derived from a ray tracing formulation, but sharing computations between different pixels in the same scan line when possible.
@@ -63,6 +66,16 @@ The demo starts directly after reset.
 
 ### Options
 
+#### SKY130 version (compo version)
+
+The SKY130 version has the following options mapped to the `ui[7:0]` inputs:
+
+	speedup           = ui[2:0]
+	interlace_disable = ui[3]
+
+	advance_x         = ui[6]
+	advance_y         = u7[6]
+
 With `interlace_disable=0` (the default), the demo offsets the camera motion between even and odd scan lines. This makes the motion smoother, but edges become more jagged.
 With `interlace_disable=1`, edges become less jagged, but in many sections, the image only updates every other frame, causing an apparent frame rate of 30 fps instead of 60.
 
@@ -82,6 +95,55 @@ that is
 	5         42525000 Hz
 	6         39375000 Hz
 	7         36225000 Hz
+
+The `advance_x` and `advance_y` inputs are used for testing in GL simulation, and should normally be kept at 0. They cause the demo to skip ahead, and interfere with the VGA timing.
+
+#### GF180 version (BOAT version)
+
+The GF180 version has the following options mapped to the `ui[7:0]` inputs:
+
+	speedup      = ui[2:0]
+	speedup_fps  = ui[4:3]
+	logo_disable = ui[5]
+
+	advance_x     = ui[6]
+	advance_y     = u7[6]
+
+By default, this version contains a logo with the demo's name. Setting `logo_disable=1` disables this.
+
+The 3-bit `speedup` input lets you run the demo at slower clock frequencies and still output a 640x480 at the same frame rate, at the cost of more visual artifacts.
+The 2-bit `speedup_fps` input lets you run the demo at slower clock frequencies by reducing the frame rate from the default 60 fps:
+
+	speedup_fps      fps
+	0                60
+	1                48
+	2                40
+	3                30
+
+This might cause problems with some VGA monitors, but many VGA monitors will accept a slower fps for what is nominally the 640x480 60 fps VGA mode.
+The sample rate of the music will also be reduced proportionally, starting at 31.5 kHz in 60 fps mode.
+
+The two options can be combined.
+The recommended clock frequency is
+
+	(25.2 MHz) * (32 - speedup[1:0]*2 - speedup[2]*3) * (fps / 60)
+
+that is
+
+	                60 fps         48 fps         40 fps         30 fps
+	speedup
+	0         25200000 Hz    20160000 Hz    16800000 Hz    12600000 Hz
+	1         23625000 Hz    18900000 Hz    15750000 Hz    11812500 Hz
+	2         22050000 Hz    17640000 Hz    14700000 Hz    11025000 Hz
+	3         20475000 Hz    16380000 Hz    13650000 Hz    10237500 Hz
+	4         22837500 Hz    18270000 Hz    15225000 Hz    11418750 Hz
+	5         21262500 Hz    17010000 Hz    14175000 Hz    10631250 Hz
+	6         19687500 Hz    15750000 Hz    13125000 Hz     9843750 Hz
+	7         18112500 Hz    14490000 Hz    12075000 Hz     9056250 Hz
+
+If the chip doesn't work at one clock frequency, try a lower one, and adjust the `speedup` and `speedup_fps` inputs to match.
+If the clock frequency doesn't match the recommendation in the table above, the demo will run faster or slower than intended, including fps.
+Timing was closed for a clock frequency of 17.35 MHz in the `max_tt_025C_3v30` corner (worst typical corner), so hopefully the chip should work at somewhere around that frequency.
 
 The `advance_x` and `advance_y` inputs are used for testing in GL simulation, and should normally be kept at 0. They cause the demo to skip ahead, and interfere with the VGA timing.
 
