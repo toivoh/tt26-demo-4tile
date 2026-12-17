@@ -25,7 +25,7 @@ Much more details can be found at https://possible-realities.blogspot.com/2026/0
 
 The synth works in a quite similar way to the one described in https://github.com/toivoh/tt10-demo/blob/main/docs/info.md.
 Many of those ideas are described further in https://github.com/toivoh/ttsky25a-pwl-synth/blob/main/docs/info.md, but that synth uses a phase accumulator per voice, instead of calculating voice phases from a shared oscillator.
-The synth is sampled at 63 kHz at almost 10 bit resolution (PWM output from 0 to 800), with delta-sigma modulation to add 4 additional bits of resolution.
+The synth is sampled at 63 kHz (in the SKY130 version) at almost 10 bit resolution (PWM output from 0 to 800), with delta-sigma modulation to add 4 additional bits of resolution.
 The synth has 24 voices, which are evaluated in turn to calculate each sample. One voice is evaluated in 32 cycles.
 To support the greater number of voices (Orion Iron Ion supported 12), a faster multiplication algorithm is used to calculate the phase from the global oscillator using a radix 4 Booth multiplier.
 Most notes use 4 voices with slightly different detuning (and two different octaves for the organ patch), with 2 voices per note for the chords.
@@ -56,6 +56,24 @@ Since the length of the horizontal front porch, active area, back porch, and hor
 
 Skipping cycles using the `speedup` option reduces the resolution of the PWM output, which can eventually lead to some clipping.
 It also gives the rendering algorithm fewer cycles to compute the pixels for the current scan line, increasing the amount of visual artifacts.
+
+### GF180 version (BOAT version)
+
+This version is adapted to be able to run at half the clock frequency, by adding double line buffers, and repeating each line twice.
+
+While the SKY130 version uses a 10 entry interval FIFO to buffer single color intervals for the current scan line,
+the GF180 version uses two 26-entry interval buffers. In the time it takes to emit two scan lines to the VGA signal, it fills one of the interval buffers, and displays the contents from the other buffer twice.
+
+On every other frame, scan lines 0 and 1 are grouped together, then scan lines 2 and 3, etc. On the other frames, scan lines -1 and 0, 1 and 2 etc are grouped together. This creates an interlacing like effect where the full vertical resolution is reproduced in the span of two consecutive frames.
+
+Each interval buffer is implemented using a shift register. Each entry is an interval with 6 length bits (length 1-64) and 2 color index bits (just like the interval FIFO in the original). Consecutive intervals of the same color that are emitted from the rendering are combined into one longer interval. Intervals are then split up into pieces of length max 64 pixels to be emitted into the interval buffer.
+
+When reading the interval buffer, the contents are recirculated so that they are available for the next scan line. To start each scan line, the buffer is circulated to start at the first interval -- fewer than 26 intervals may have been recorded for the current scan line.
+
+The read and write buffers are swapped every two scan lines, and rendering is restarted for the new line, regardless of if it was finished for the previous line. 26 intervals is enough for most lines, but not all of them.
+The partial line buffering used in the SKY130 version gives rise to glitches in some parts of the demo. You will find that the double line buffering solution gives rise to different glitches.
+
+To make space for the double line buffers, the GF180 version is 3x2 tiles, compared to 2x2 for the SKY130 version. This was enough space to also add an optional logo to the demo.
 
 ## How to test
 
