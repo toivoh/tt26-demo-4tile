@@ -11,7 +11,7 @@ You can also include images in this folder and reference them in the markdown. E
 
 Curly / Medieval presents
 
-![Underflow Cubed logo](docs/underflow-cubed.png)
+![Underflow Cubed logo](underflow-cubed.png)
 
 my contribution to the four tile category of the TTSKY26a demo competition.
 (Logo from the GF180 / BOAT version, not present in the compo version).
@@ -20,7 +20,7 @@ Code, graphics, and music by Curly (Toivo Henningsson) of Medieval.
 The demo can be seen at https://youtu.be/m0GFAU291TQ (captured from a Verilator simulation).
 
 The demo pushes against the limits of how much computation can be done in a single clock cycle.
-**Please check the options section at the end for the version of the chip that you have to see the available options for clock frequency, and how to set `ui_in` accordingly.***
+**Please check the options section at the end for the version of the chip that you have to see the available options for clock frequency, and how to set `ui_in` accordingly.**
 
 ## How it works
 

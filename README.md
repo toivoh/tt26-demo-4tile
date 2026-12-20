@@ -15,4 +15,4 @@ The demo can be seen at https://youtu.be/m0GFAU291TQ (captured from a Verilator 
 [Read the documentation](docs/info.md)
 
 The demo pushes against the limits of how much computation can be done in a single clock cycle.
-**Please check the options section at the end of the [docs](docs/info.md) for the version of the chip that you have to see the available options for clock frequency, and how to set `ui_in` accordingly.***
+**Please check the options section at the end of the [docs](docs/info.md) for the version of the chip that you have to see the available options for clock frequency, and how to set `ui_in` accordingly.**
