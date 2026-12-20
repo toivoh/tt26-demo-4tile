@@ -9,8 +9,12 @@ You can also include images in this folder and reference them in the markdown. E
 
 ## Intro
 
-Curly / Medieval presents **Underflow Cubed**,
+Curly / Medieval presents
+
+![Underflow Cubed logo](docs/underflow-cubed.png)
+
 my contribution to the four tile category of the TTSKY26a demo competition.
+(Logo from the GF180 / BOAT version, not present in the compo version).
 Code, graphics, and music by Curly (Toivo Henningsson) of Medieval.
 
 The demo can be seen at https://youtu.be/m0GFAU291TQ (captured from a Verilator simulation).
