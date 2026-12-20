@@ -78,6 +78,7 @@ The read and write buffers are swapped every two scan lines, and rendering is re
 The partial line buffering used in the SKY130 version gives rise to glitches in some parts of the demo. You will find that the double line buffering solution gives rise to different glitches.
 
 To make space for the double line buffers, the GF180 version is 3x2 tiles, compared to 2x2 for the SKY130 version. This was enough space to also add an optional logo to the demo.
+The dark purple part of the logo is encoded in an RTL ROM. The rest is calculated from the dark purple part when the corresponding pixels are needed, based on a few extra reads from the RTL ROM.
 
 ## How to test
 
